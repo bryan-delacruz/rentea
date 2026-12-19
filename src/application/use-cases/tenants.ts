@@ -18,6 +18,6 @@ export function deleteTenant(uow: UnitOfWork, ownerId: string, id: string): Prom
     const tenant = await tenants.find(ownerId, id);
     if (!tenant) throw new DomainError('notFound');
     if (tenant.leaseCount > 0) throw new DomainError('hasLeases');
-    await tenants.delete(id);
+    await tenants.delete(ownerId, id);
   });
 }

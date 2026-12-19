@@ -11,6 +11,11 @@ export async function GET(request: Request) {
   if (!ownerId) {
     return Response.json({ error: 'DEMO_USER_ID is not set' }, { status: 500 });
   }
-  await resetDemoData(prisma, ownerId);
-  return Response.json({ reset: true });
+  try {
+    await resetDemoData(prisma, ownerId);
+    return Response.json({ reset: true });
+  } catch (error) {
+    console.error('Cron reset-demo failed:', error);
+    return Response.json({ error: 'Internal server error' }, { status: 500 });
+  }
 }

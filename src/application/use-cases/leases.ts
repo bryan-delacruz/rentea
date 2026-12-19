@@ -44,7 +44,7 @@ export function updateLease(uow: UnitOfWork, ownerId: string, id: string, input:
   return uow.run(async ({ leases }) => {
     const lease = await leases.find(ownerId, id);
     if (!lease) throw new DomainError('notFound');
-    await leases.update(id, { ...termsOf(input), ...utilityCostsFor(lease.propertyType, input) });
+    await leases.update(ownerId, id, { ...termsOf(input), ...utilityCostsFor(lease.propertyType, input) });
   });
 }
 
@@ -54,7 +54,7 @@ export function terminateLease(uow: UnitOfWork, ownerId: string, id: string, ter
     const lease = await leases.find(ownerId, id);
     if (!lease || lease.status !== 'ACTIVE') throw new DomainError('notFound');
     if (!canTerminateOn(lease.startDate, terminationDate)) throw new DomainError('invalidDates');
-    await leases.terminate(id, terminationDate);
-    await properties.setStatus(lease.propertyId, 'AVAILABLE');
+    if (!(await leases.terminate(ownerId, id, terminationDate))) throw new DomainError('notFound');
+    await properties.setStatus(ownerId, lease.propertyId, 'AVAILABLE');
   });
 }

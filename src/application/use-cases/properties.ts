@@ -18,7 +18,7 @@ export function updateProperty(
     const { status, ...fields } = input;
     // OCCUPIED is managed by leases, so a landlord can only toggle maintenance.
     const canChangeStatus = current.status !== 'OCCUPIED' && status !== undefined;
-    await properties.update(id, canChangeStatus ? { ...fields, status } : fields);
+    await properties.update(ownerId, id, canChangeStatus ? { ...fields, status } : fields);
   });
 }
 
@@ -27,6 +27,6 @@ export function deleteProperty(uow: UnitOfWork, ownerId: string, id: string): Pr
     const property = await properties.find(ownerId, id);
     if (!property) throw new DomainError('notFound');
     if (property.leaseCount > 0) throw new DomainError('hasLeases');
-    await properties.delete(id);
+    await properties.delete(ownerId, id);
   });
 }

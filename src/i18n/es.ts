@@ -36,8 +36,10 @@ export const es: Dictionary = {
     propertyUnavailable: 'Esa propiedad no está disponible para un contrato nuevo.',
     hasLeases: 'Tiene contratos registrados. Termínalos o elimínalos primero.',
     duplicateDni: 'Ya existe un inquilino con ese DNI.',
+    duplicateCharge: 'Ya existe un cobro para este contrato en esa fecha.',
     invalidDates: 'La fecha de fin debe ser posterior a la de inicio.',
     overpayment: 'El monto es mayor que el saldo pendiente.',
+    amountBelowPaid: 'El monto no puede ser menor que lo ya pagado.',
     unknown: 'Algo salió mal. Inténtalo de nuevo.',
   },
   currency: {

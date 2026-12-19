@@ -27,8 +27,8 @@ function propertyRepository(db: Db): PropertyRepository {
       });
       return row && { id: row.id, type: row.type, status: row.status, leaseCount: row._count.leases };
     },
-    async update(id, data) {
-      await db.property.update({ where: { id }, data });
+    async update(ownerId, id, data) {
+      await db.property.updateMany({ where: { id, ownerId }, data });
     },
     async claim(ownerId, id) {
       const { count } = await db.property.updateMany({
@@ -37,11 +37,11 @@ function propertyRepository(db: Db): PropertyRepository {
       });
       return count > 0;
     },
-    async setStatus(id, status) {
-      await db.property.update({ where: { id }, data: { status } });
+    async setStatus(ownerId, id, status) {
+      await db.property.updateMany({ where: { id, ownerId }, data: { status } });
     },
-    async delete(id) {
-      await db.property.delete({ where: { id } });
+    async delete(ownerId, id) {
+      await db.property.deleteMany({ where: { id, ownerId } });
     },
   };
 }
@@ -62,8 +62,8 @@ function tenantRepository(db: Db): TenantRepository {
       });
       return row && { id: row.id, leaseCount: row._count.leases };
     },
-    async delete(id) {
-      await db.tenant.delete({ where: { id } });
+    async delete(ownerId, id) {
+      await db.tenant.deleteMany({ where: { id, ownerId } });
     },
   };
 }
@@ -103,17 +103,18 @@ function leaseRepository(db: Db): LeaseRepository {
       const row = await db.lease.findFirst({ where: { id, ownerId }, include: withPropertyType });
       return row && toLeaseSummary(row);
     },
-    async update(id, data) {
-      await db.lease.update({
-        where: { id },
+    async update(ownerId, id, data) {
+      await db.lease.updateMany({
+        where: { id, ownerId },
         data: { ...data, startDate: isoToDate(data.startDate), endDate: isoToDate(data.endDate) },
       });
     },
-    async terminate(id, terminationDate) {
-      await db.lease.update({
-        where: { id },
+    async terminate(ownerId, id, terminationDate) {
+      const { count } = await db.lease.updateMany({
+        where: { id, ownerId, status: 'ACTIVE' },
         data: { status: 'TERMINATED', terminationDate: isoToDate(terminationDate) },
       });
+      return count > 0;
     },
     async listActive(ownerId) {
       const rows = await db.lease.findMany({
@@ -138,6 +139,18 @@ function paymentRepository(db: Db): PaymentRepository {
         }
       );
     },
+    async findForUpdate(ownerId, id) {
+      await db.$queryRaw`SELECT id FROM payments WHERE id = ${id} AND "ownerId" = ${ownerId} FOR UPDATE`;
+      const row = await db.payment.findFirst({ where: { id, ownerId } });
+      return (
+        row && {
+          id: row.id,
+          leaseId: row.leaseId,
+          amountCents: toCents(row.amount),
+          paidCents: toCents(row.amountPaid),
+        }
+      );
+    },
     async addTransaction(paymentId, amount, paidAt) {
       await db.paymentTransaction.create({ data: { paymentId, amount, paidAt: isoToDate(paidAt) } });
     },
@@ -149,21 +162,24 @@ function paymentRepository(db: Db): PaymentRepository {
       const rows = await db.paymentTransaction.findMany({ where: { paymentId } });
       return rows.map((row) => ({ amountCents: toCents(row.amount), paidAt: dateToISO(row.paidAt) }));
     },
-    async setTotals(paymentId, paidCents, lastPaidAt) {
-      await db.payment.update({
-        where: { id: paymentId },
+    async setTotals(ownerId, paymentId, paidCents, lastPaidAt) {
+      await db.payment.updateMany({
+        where: { id: paymentId, ownerId },
         data: {
           amountPaid: centsToDecimalString(paidCents),
           paidDate: lastPaidAt ? isoToDate(lastPaidAt) : null,
         },
       });
     },
-    async update(id, data) {
-      await db.payment.update({ where: { id }, data: { amount: data.amount, dueDate: isoToDate(data.dueDate) } });
+    async update(ownerId, id, data) {
+      await db.payment.updateMany({
+        where: { id, ownerId },
+        data: { amount: data.amount, dueDate: isoToDate(data.dueDate) },
+      });
     },
-    async delete(id) {
+    async delete(ownerId, id) {
       // Transactions are removed by the ON DELETE CASCADE relation.
-      await db.payment.delete({ where: { id } });
+      await db.payment.deleteMany({ where: { id, ownerId } });
     },
     async createCharges(charges) {
       const { count } = await db.payment.createMany({

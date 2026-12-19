@@ -34,8 +34,10 @@ export const en = {
     propertyUnavailable: 'That property is not available for a new lease.',
     hasLeases: 'It has leases on record. Terminate or remove them first.',
     duplicateDni: 'A tenant with that ID number already exists.',
+    duplicateCharge: 'A charge already exists for this lease on that date.',
     invalidDates: 'The end date must be after the start date.',
     overpayment: 'The amount is higher than the pending balance.',
+    amountBelowPaid: 'The amount cannot be lower than what has already been paid.',
     unknown: 'Something went wrong. Please try again.',
   },
   currency: {

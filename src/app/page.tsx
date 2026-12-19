@@ -36,12 +36,11 @@ export default async function LandingPage() {
           <h1 className="mt-4 text-4xl font-bold tracking-tight md:text-6xl">{t.landing.title}</h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">{t.landing.subtitle}</p>
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg">
-              {/* A plain link: /demo is a route handler that signs the visitor in. */}
-              <a href="/demo">
+            <form action="/demo" method="post">
+              <Button type="submit" size="lg">
                 {t.landing.tryDemo} <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-              </a>
-            </Button>
+              </Button>
+            </form>
             {!userId && (
               <Button asChild size="lg" variant="outline">
                 <Link href="/sign-up">{t.landing.signUp}</Link>

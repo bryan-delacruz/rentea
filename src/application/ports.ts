@@ -27,11 +27,11 @@ export interface PropertySummary {
 export interface PropertyRepository {
   create(ownerId: string, data: PropertyInput): Promise<void>;
   find(ownerId: string, id: string): Promise<PropertySummary | null>;
-  update(id: string, data: PropertyInput & { status?: PropertyStatus }): Promise<void>;
+  update(ownerId: string, id: string, data: PropertyInput & { status?: PropertyStatus }): Promise<void>;
   /** Marks an available property as occupied; false if someone else got it first. */
   claim(ownerId: string, id: string): Promise<boolean>;
-  setStatus(id: string, status: PropertyStatus): Promise<void>;
-  delete(id: string): Promise<void>;
+  setStatus(ownerId: string, id: string, status: PropertyStatus): Promise<void>;
+  delete(ownerId: string, id: string): Promise<void>;
 }
 
 export interface TenantRepository {
@@ -39,7 +39,7 @@ export interface TenantRepository {
   /** Returns false when the tenant doesn't exist for this owner. */
   update(ownerId: string, id: string, data: TenantInput): Promise<boolean>;
   find(ownerId: string, id: string): Promise<{ id: string; leaseCount: number } | null>;
-  delete(id: string): Promise<void>;
+  delete(ownerId: string, id: string): Promise<void>;
 }
 
 export interface LeaseTerms {
@@ -72,8 +72,9 @@ export interface LeaseSummary {
 export interface LeaseRepository {
   create(data: NewLease): Promise<{ id: string }>;
   find(ownerId: string, id: string): Promise<LeaseSummary | null>;
-  update(id: string, data: LeaseTerms & UtilityCostValues): Promise<void>;
-  terminate(id: string, terminationDate: ISODate): Promise<void>;
+  update(ownerId: string, id: string, data: LeaseTerms & UtilityCostValues): Promise<void>;
+  /** Atomically terminates an ACTIVE lease; returns false if it is no longer ACTIVE. */
+  terminate(ownerId: string, id: string, terminationDate: ISODate): Promise<boolean>;
   /** Active leases of one owner, or of every owner when ownerId is omitted. */
   listActive(ownerId?: string): Promise<LeaseSummary[]>;
 }
@@ -94,14 +95,16 @@ export interface NewCharge {
 
 export interface PaymentRepository {
   find(ownerId: string, id: string): Promise<PaymentSummary | null>;
+  /** Locks the payment row for update within the current transaction before returning it. */
+  findForUpdate(ownerId: string, id: string): Promise<PaymentSummary | null>;
   addTransaction(paymentId: string, amount: string, paidAt: ISODate): Promise<void>;
   /** Returns false when the transaction doesn't belong to the payment. */
   deleteTransaction(paymentId: string, transactionId: string): Promise<boolean>;
   listTransactions(paymentId: string): Promise<{ amountCents: number; paidAt: ISODate }[]>;
-  setTotals(paymentId: string, paidCents: number, lastPaidAt: ISODate | null): Promise<void>;
-  update(id: string, data: { amount: string; dueDate: ISODate }): Promise<void>;
+  setTotals(ownerId: string, paymentId: string, paidCents: number, lastPaidAt: ISODate | null): Promise<void>;
+  update(ownerId: string, id: string, data: { amount: string; dueDate: ISODate }): Promise<void>;
   /** Also removes its transactions. */
-  delete(id: string): Promise<void>;
+  delete(ownerId: string, id: string): Promise<void>;
   /** Skips charges that already exist; returns how many were created. */
   createCharges(charges: NewCharge[]): Promise<number>;
 }

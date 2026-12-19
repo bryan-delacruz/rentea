@@ -4,7 +4,7 @@ import type { PropertyStatus, PropertyType } from '@/domain/entities';
 import type { Clock, LeaseSummary, NewCharge, NewLease, Repositories, UnitOfWork } from '../ports';
 import { generateMonthlyCharges } from './charges';
 import { createLease, terminateLease } from './leases';
-import { registerPayment } from './payments';
+import { registerPayment, updatePayment } from './payments';
 
 /** In-memory fakes: the use cases only see the ports, so no database is needed. */
 function fakeWorld() {
@@ -30,7 +30,7 @@ function fakeWorld() {
         p.status = 'OCCUPIED';
         return true;
       },
-      async setStatus(id, status) {
+      async setStatus(_ownerId, id, status) {
         properties.get(id)!.status = status;
       },
       async delete() {},
@@ -67,9 +67,11 @@ function fakeWorld() {
         return l && l.ownerId === ownerId ? l : null;
       },
       async update() {},
-      async terminate(id, terminationDate) {
-        const l = leases.get(id)!;
+      async terminate(ownerId, id, terminationDate) {
+        const l = leases.get(id);
+        if (!l || l.ownerId !== ownerId || l.status !== 'ACTIVE') return false;
         leases.set(id, { ...l, status: 'TERMINATED', terminationDate });
+        return true;
       },
       async listActive(ownerId) {
         return [...leases.values()].filter((l) => l.status === 'ACTIVE' && (!ownerId || l.ownerId === ownerId));
@@ -77,6 +79,11 @@ function fakeWorld() {
     },
     payments: {
       async find(ownerId, id) {
+        const p = payments.get(id);
+        if (!p || p.ownerId !== ownerId) return null;
+        return { id, leaseId: p.leaseId, amountCents: p.amountCents, paidCents: totals.get(id)?.paidCents ?? 0 };
+      },
+      async findForUpdate(ownerId, id) {
         const p = payments.get(id);
         if (!p || p.ownerId !== ownerId) return null;
         return { id, leaseId: p.leaseId, amountCents: p.amountCents, paidCents: totals.get(id)?.paidCents ?? 0 };
@@ -90,7 +97,7 @@ function fakeWorld() {
       async listTransactions(paymentId) {
         return transactions.filter((t) => t.paymentId === paymentId);
       },
-      async setTotals(paymentId, paidCents, lastPaidAt) {
+      async setTotals(_ownerId, paymentId, paidCents, lastPaidAt) {
         totals.set(paymentId, { paidCents, lastPaidAt });
       },
       async update() {},
@@ -195,6 +202,28 @@ describe('registerPayment', () => {
     await expect(
       registerPayment(world.uow, world.clock, 'owner', { paymentId: 'pay1', amount: '650.01' }),
     ).rejects.toThrow(new DomainError('overpayment'));
+  });
+});
+
+describe('updatePayment', () => {
+  it('refuses to lower the charge below what was already paid', async () => {
+    const world = fakeWorld();
+    world.payments.set('pay1', { ownerId: 'owner', leaseId: 'lease-1', amountCents: 65_000 });
+    await registerPayment(world.uow, world.clock, 'owner', { paymentId: 'pay1', amount: '300.00' });
+
+    await expect(
+      updatePayment(world.uow, 'owner', { paymentId: 'pay1', amount: '250.00', dueDate: '2026-11-01' }),
+    ).rejects.toThrow(new DomainError('amountBelowPaid', ['amount']));
+  });
+
+  it('allows updating the charge to at least the amount already paid', async () => {
+    const world = fakeWorld();
+    world.payments.set('pay1', { ownerId: 'owner', leaseId: 'lease-1', amountCents: 65_000 });
+    await registerPayment(world.uow, world.clock, 'owner', { paymentId: 'pay1', amount: '300.00' });
+
+    await expect(
+      updatePayment(world.uow, 'owner', { paymentId: 'pay1', amount: '300.00', dueDate: '2026-11-01' }),
+    ).resolves.toEqual({ leaseId: 'lease-1' });
   });
 });
 

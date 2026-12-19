@@ -8,8 +8,10 @@ export type DomainErrorCode =
   | 'propertyUnavailable'
   | 'hasLeases'
   | 'duplicateDni'
+  | 'duplicateCharge'
   | 'invalidDates'
   | 'overpayment'
+  | 'amountBelowPaid'
   | 'unknown';
 
 export class DomainError extends Error {
