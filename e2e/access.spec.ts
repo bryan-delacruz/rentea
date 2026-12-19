@@ -52,7 +52,7 @@ test('“Try the demo” signs in without a password', async ({ page }) => {
   test.skip(!process.env.DEMO_USER_ID, 'DEMO_USER_ID is not set');
   await setupClerkTestingToken({ page });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Try the demo' }).click();
+  await page.getByRole('button', { name: 'Try the demo' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText('You are exploring a demo account. Data resets every day.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
