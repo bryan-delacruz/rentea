@@ -1,5 +1,8 @@
 # Rentea
 
+[![CI](https://github.com/bryan-delacruz/rentea/actions/workflows/ci.yml/badge.svg)](https://github.com/bryan-delacruz/rentea/actions/workflows/ci.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+
 [🇺🇸 Read in English](./README.md)
 
 Gestión de alquileres para propietarios: propiedades, inquilinos, contratos, cobros mensuales, pagos parciales, recibos en PDF y recordatorios por WhatsApp, en español e inglés.

@@ -1,5 +1,8 @@
 # Rentea
 
+[![CI](https://github.com/bryan-delacruz/rentea/actions/workflows/ci.yml/badge.svg)](https://github.com/bryan-delacruz/rentea/actions/workflows/ci.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+
 [🇪🇸 Leer en español](./README.es.md)
 
 Rental management for landlords: properties, tenants, leases, monthly charges, partial payments, PDF receipts and WhatsApp reminders, in English and Spanish.
